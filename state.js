@@ -6,7 +6,7 @@ const clone=x=>JSON.parse(JSON.stringify(x));
 const clamp=(n,min,max,fallback)=>Number.isFinite(Number(n))&&n!==''&&n!==null?Math.max(min,Math.min(max,Math.floor(Number(n)))):fallback;
 const uid=()=>globalThis.crypto?.randomUUID?.()||Date.now().toString(36)+'-'+Math.random().toString(36).slice(2);
 const blankSet=()=>({kg:'',rep:'',kgL:'',repL:'',done:false});
-const defaultPrefs=()=>({series:4,rest:120,autoRest:true,autoNext:true,hideDone:true,sound:false,vibrate:true,awake:false,order:IDS.map(a=>[...a]),slots:{},fav:{}});
+const defaultPrefs=()=>({series:4,rest:120,autoRest:true,autoNext:true,hideDone:true,sound:false,mediaSound:true,vibrate:true,awake:false,order:IDS.map(a=>[...a]),slots:{},fav:{}});
 const blankState=()=>({schema:2,rev:0,updated:0,prefs:defaultPrefs(),sessions:[],active:null,timer:null});
 function rowFor(day,id){return ROUTINES[day]?.[IDS[day]?.indexOf(id)]}
 function optFor(row){return row?[...new Set([row[1],row[3],row[4],...extraOptions(row[1])])].filter(Boolean):[]}
