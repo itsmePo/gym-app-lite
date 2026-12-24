@@ -1,0 +1,14 @@
+# Gym Companion Lite 2.0
+
+Aplicación PWA local. No hay cuentas ni backend. Los archivos V2 se sirven desde el mismo origen y no cambian la URL de instalación.
+
+## Datos
+- Las claves V1 se leen una única vez para crear sesiones con identificadores de ejercicio permanentes. Los datos originales se mantienen en el dispositivo. Las series históricas que contienen datos se interpretan como registradas; se conserva el objeto V1 en el registro migrado.
+- V2 mantiene una instantánea con revisión en localStorage e IndexedDB. Al inicio se usa la última instantánea válida. No se combinan instantáneas de V2 para evitar restaurar registros borrados.
+- Exportar una copia JSON completa sí incluye toda la configuración, preferencias, sesiones, cardio y estado. Una importación sobre registros existentes combina sesiones por ID; prevalece la sesión local cuando coincide. Una importación en una instalación vacía restaura los ajustes de la copia.
+- El peso y las repeticiones se precargan solo por acción del usuario; marcar una serie no es equivalente a rellenarla. El botón de completar confirma las series sin marcar. Los registros de sesiones anteriores no se modifican por cambiar el número predeterminado de series.
+- Los permisos de vibración, notificación, pantalla activa y almacenamiento dependen del navegador. La notificación usa el aviso del sistema, no un sonido generado.
+
+## Pruebas
+`node test-state.cjs` comprueba la migración, registro de series, copia de cargas, variantes, orden, temporizador, cardio, progreso, ajustes, pausa y deshacer.
+`node test.cjs` ejecuta un flujo móvil real sobre un servidor local en el puerto 8765, con Playwright y Chromium instalado. Se puede especificar `CHROMIUM_PATH`. Ejecutar previamente `python -m http.server 8765`.
