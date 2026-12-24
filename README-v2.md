@@ -12,3 +12,9 @@ Aplicación PWA local. No hay cuentas ni backend. Los archivos V2 se sirven desd
 ## Pruebas
 `node test-state.cjs` comprueba la migración, registro de series, copia de cargas, variantes, orden, temporizador, cardio, progreso, ajustes, pausa y deshacer.
 `node test.cjs` ejecuta un flujo móvil real sobre un servidor local en el puerto 8765, con Playwright y Chromium instalado. Se puede especificar `CHROMIUM_PATH`. Ejecutar previamente `python -m http.server 8765`.
+
+## 2.2 · Sonido de descanso
+- Sonido multimedia activado por defecto; notificación del sistema opcional e independiente.
+- Al iniciar un descanso, se reproduce una pista de silencio seguida del sonido de línea aportado por el usuario, mediante audio nativo del navegador. La alarma no depende únicamente de los temporizadores JavaScript. Puede competir con otras reproducciones multimedia; no garantiza avisos si el sistema suspende o cierra la PWA.
+- En Ajustes se puede escuchar el sonido o probar 30 segundos sin crear una sesión. El reloj mantiene su hora de finalización guardada. Cancelar o cambiar el descanso cancela la pista anterior.
+- `node test-timer.cjs` comprueba la pista, el temporizador, cancelación, sonido de prueba y que no se modifica el historial.
