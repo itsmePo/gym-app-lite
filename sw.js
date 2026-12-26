@@ -1,5 +1,5 @@
-const CACHE='gym-app-lite-v22';
-const ASSETS=['./','./index.html','./lite.css?v=22','./catalog.js?v=22','./state.js?v=22','./lite.js?v=22','./rest-audio.js?v=22','./manifest.webmanifest','./icon.svg'];
+const CACHE='gym-app-lite-v23';
+const ASSETS=['./','./index.html','./lite.css?v=23','./catalog.js?v=23','./state.js?v=23','./lite.js?v=23','./custom.js?v=23','./rest-audio.js?v=23','./manifest.webmanifest','./icon.svg'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(ASSETS.map(u=>new Request(u,{cache:'reload'})))).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(Promise.all([caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('gym-app-lite-')&&k!==CACHE).map(k=>caches.delete(k)))),self.clients.claim()]))); 
 self.addEventListener('fetch',e=>{if(e.request.method!=='GET'||new URL(e.request.url).origin!==location.origin)return;if(e.request.mode==='navigate'){e.respondWith(fetch(e.request).catch(()=>caches.match('./index.html')));return}e.respondWith(caches.match(e.request).then(r=>r||fetch(e.request)))});
