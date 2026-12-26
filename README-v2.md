@@ -18,3 +18,9 @@ Aplicación PWA local. No hay cuentas ni backend. Los archivos V2 se sirven desd
 - Al iniciar un descanso, se reproduce una pista de silencio seguida del sonido de línea aportado por el usuario, mediante audio nativo del navegador. La alarma no depende únicamente de los temporizadores JavaScript. Puede competir con otras reproducciones multimedia; no garantiza avisos si el sistema suspende o cierra la PWA.
 - En Ajustes se puede escuchar el sonido o probar 30 segundos sin crear una sesión. El reloj mantiene su hora de finalización guardada. Cancelar o cambiar el descanso cancela la pista anterior.
 - `node test-timer.cjs` comprueba la pista, el temporizador, cancelación, sonido de prueba y que no se modifica el historial.
+
+## 2.3 · Rutinas propias
+- Mis rutinas personalizadas permite crear planes con varios días, ejercicios libres o del catálogo, series, objetivos de repeticiones, descansos, alternativas y calentamiento propio.
+- Los cinco días originales mantienen sus identificadores y datos. Cada día personalizado utiliza identificadores independientes; sus sesiones guardan una copia de la configuración de ese momento, incluso si después se modifica o elimina el plan.
+- Compartir exporta únicamente la definición del plan (JSON), sin historial, cargas registradas ni preferencias de la cuenta. Importar permite añadir una copia independiente; la copia completa incluye también los planes.
+- Pruebas: `node test-custom.cjs` comprueba creación, edición, sesiones, historial, importación, duplicación y conservación de las rutinas originales.
