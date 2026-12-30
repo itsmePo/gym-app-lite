@@ -1,0 +1,21 @@
+name: Gym Lite regression
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  regression:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: |
+          node test-state.cjs
+          node test-custom.cjs
+          node test-timer.cjs
+          node test-recovery.cjs
+          node test-update.cjs
