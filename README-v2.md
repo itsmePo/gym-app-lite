@@ -24,3 +24,10 @@ Aplicación PWA local. No hay cuentas ni backend. Los archivos V2 se sirven desd
 - Los cinco días originales mantienen sus identificadores y datos. Cada día personalizado utiliza identificadores independientes; sus sesiones guardan una copia de la configuración de ese momento, incluso si después se modifica o elimina el plan.
 - Compartir exporta únicamente la definición del plan (JSON), sin historial, cargas registradas ni preferencias de la cuenta. Importar permite añadir una copia independiente; la copia completa incluye también los planes.
 - Pruebas: `node test-custom.cjs` comprueba creación, edición, sesiones, historial, importación, duplicación y conservación de las rutinas originales.
+
+## 2.4 · Recuperación y protección de registros
+- /recuperar.html inspecciona el almacenamiento local, IndexedDB anterior y actual, y copias nuevas sin modificar los originales. Permite descargar el material bruto o preparar una copia recuperable.
+- Una copia inválida o un almacenamiento inaccesible deja la app en modo protegido: no se crea ni sobrescribe automáticamente un estado vacío. Guardar exige que el estado local no haya cambiado desde que se leyó; las pestañas no guardan al ocultarse.
+- Se conserva una copia local anterior y un archivo IndexedDB independiente (último, anterior, diario y antes de cambios de número de sesiones). Se preservan las fuentes originales al restaurar manualmente. El almacenamiento del navegador puede ser borrado por el usuario o el sistema: exportar copias fuera del navegador sigue siendo necesario.
+- Completar ejercicio y finalizar entrenamiento guardan automáticamente las series rellenadas. Las series vacías no se contabilizan. Los datos incompletos introducidos se conservan.
+- node test-recovery.cjs comprueba recuperación de estados inválidos, copia antigua, copia vacía reciente, colisión entre dos pestañas y finalización sin marcar.

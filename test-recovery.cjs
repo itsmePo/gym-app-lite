@@ -1,0 +1,19 @@
+const vm=require('node:vm'),fs=require('node:fs'),assert=require('node:assert/strict');
+const legacy=JSON.stringify({'2026-12-10|1|1':{kg0:'50',rep0:'12',kg1:'55',rep1:'10',done:true,notes:'Asiento 4'},'2026-12-11|2|0':{kg0:'70',rep0:'10',done:true}});
+function boot(local){
+ const elements={},el=id=>elements[id]??={innerHTML:'',textContent:'',hidden:false,addEventListener(){},classList:{add(){},remove(){},toggle(){}},insertAdjacentHTML(){}};
+ const storage={get length(){return Object.keys(local).length},key:i=>Object.keys(local)[i],getItem:k=>local[k]??null,setItem:(k,v)=>local[k]=v,removeItem:k=>delete local[k]};
+ const context=vm.createContext({console,Intl,Date,JSON,Math,crypto:require('crypto').webcrypto,document:{getElementById:el,querySelectorAll:()=>[],querySelector:()=>null,addEventListener(){},visibilityState:'visible'},window:{addEventListener(){}},navigator:{},localStorage:storage,confirm:()=>true,alert:()=>{},setInterval:()=>1,setTimeout:()=>1,clearTimeout(){}});
+ const run=s=>vm.runInContext(s,context);for(const f of ['catalog.js','state.js','recovery.js','custom.js','lite.js'])run(fs.readFileSync(f,'utf8'));
+ const click=(action,ds={})=>{context.event={target:{closest:()=>({dataset:{action,...ds},disabled:false})}};run('onClick(event)')};
+ const input=(key,value,id,index)=>{context.event={target:{dataset:{field:'set',id,index:String(index),key},value}};run('onInput(event)')};
+ return {run,click,input,local};
+}
+(async()=>{
+ const good={poGymLite:legacy,poGymDay:'-1'};let a=boot(good);await new Promise(r=>setImmediate(r));const original=good.gymLiteV2;assert(JSON.parse(original).sessions.length===2);
+ let busted={gymLiteV2:'{"schema":2,"sessions":[{"id":"invalid"}]}',poGymLite:legacy};let b=boot(busted);await new Promise(r=>setImmediate(r));assert.equal(b.run('writeLocked'),true);assert.equal(busted.gymLiteV2,'{"schema":2,"sessions":[{"id":"invalid"}]}');b.click('startRoutine',{day:'1'});assert.equal(busted.gymLiteV2,'{"schema":2,"sessions":[{"id":"invalid"}]}');let scan=await b.run('collectRecovery()');assert(scan.items.some(x=>x.sessions===2));assert.equal(busted.gymLiteV2,'{"schema":2,"sessions":[{"id":"invalid"}]}');b.run('pendingRecovery={state:migrateLegacy(JSON.parse(localStorage.getItem("poGymLite")))}');b.click('applyRecovery');assert.equal(JSON.parse(busted.gymLiteV2).sessions.length,2);assert(Object.keys(busted).some(k=>k.startsWith('gymLiteRecoveryArchive-')));
+ const empty=JSON.parse(original);empty.sessions=[];empty.active=null;empty.rev+=1;const wiped={gymLiteV2:JSON.stringify(empty),gymLiteLastGood:original};let c=boot(wiped);await new Promise(r=>setImmediate(r));assert(c.run('writeLocked'));assert.equal(JSON.parse(wiped.gymLiteV2).sessions.length,0);assert((await c.run('collectRecovery()')).items.some(x=>x.sessions===2));
+ const shared={gymLiteV2:original};const old=boot(shared),newer=boot(shared);await new Promise(r=>setImmediate(r));newer.click('startRoutine',{day:'1'});const newerRaw=shared.gymLiteV2;old.click('startRoutine',{day:'2'});assert.equal(shared.gymLiteV2,newerRaw);assert(old.run('writeLocked'));assert.equal(JSON.parse(shared.gymLiteV2).sessions.length,3);assert.equal(JSON.parse(shared.gymLiteLastGood).sessions.length,2);
+ const id='r2-e1';newer.input('kg','20',id,0);newer.input('rep','12',id,0);newer.input('kg','25',id,1);newer.input('rep','10',id,1);newer.click('completeEx',{id});const x=JSON.parse(shared.gymLiteV2).sessions.at(-1).exercises[id].variants['Press inclinado máquina (condicional)'];assert.equal(x.sets.filter(t=>t.done).length,2);assert.equal(x.sets.length,4);assert(x.done);newer.click('finish');assert.equal(JSON.parse(shared.gymLiteV2).sessions.at(-1).status,'finished');
+ console.log('PASS invalid snapshot not overwritten; original legacy and last-good recovery; stale tab protection; backup before recovery; two filled series saved without marking.');
+})().catch(e=>{console.error(e);process.exit(1)});
