@@ -38,7 +38,7 @@ function customAction(a,b){
  case 'editPlan':if(p)openPlanEditor(p);return true;
  case 'duplicatePlan':if(p){let c=duplicateCustomPlan(p);c.name=(c.name+' (copia)').slice(0,80);openPlanEditor(c);draftDirty=true}return true;
  case 'exportPlan':if(p)downloadPlan(p);return true;
- case 'deletePlan':if(p&&confirm('¿Eliminar «'+p.name+'»? Los entrenamientos anteriores y las sesiones pausadas se conservarán.')){state.customPlans=state.customPlans.filter(x=>x.id!==p.id);save();render();toast('Rutina eliminada')}return true;
+ case 'deletePlan':if(p&&confirm('¿Eliminar «'+p.name+'»? Los entrenamientos anteriores y las sesiones pausadas se conservarán.')){state.deletedPlans=[...new Set([...(state.deletedPlans||[]),p.id])];state.customPlans=state.customPlans.filter(x=>x.id!==p.id);save();render();toast('Rutina eliminada')}return true;
  case 'cancelPlan':if(leavePlanEditor())render();return true;
  case 'savePlan':if(!planDraft)return true;try{let p=validateCustomPlan(planDraft),i=state.customPlans.findIndex(x=>x.id===p.id);if(i<0){state.customPlans.push(p)}else{
  // Editor defaults explicitly override earlier custom per-slot defaults only

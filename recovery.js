@@ -46,8 +46,15 @@ async function collectRecovery(){
  const seen=new Set(),unique=items.filter(x=>{const key=JSON.stringify([x.state.sessions,x.state.customPlans,x.state.prefs]);if(seen.has(key))return false;seen.add(key);return true}).sort((a,b)=>b.sessions-a.sessions||b.sets-a.sets||b.state.updated-a.state.updated);
  return {items:unique,raw,errors};
 }
+async function vaultGet(key){
+ let db=await recoveryOpen(VAULT,'snapshots');try{return await new Promise((resolve,reject)=>{let r=db.transaction('snapshots','readonly').objectStore('snapshots').get(key);r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error)})}finally{db.close()}
+}
 async function vaultPut(key,value){
- let db=await recoveryOpen(VAULT,'snapshots',true);try{await new Promise((resolve,reject)=>{const t=db.transaction('snapshots','readwrite');t.objectStore('snapshots').put(clone(value),key);t.oncomplete=resolve;t.onerror=()=>reject(t.error);t.onabort=()=>reject(t.error)})}finally{db.close()}
+ let db=await recoveryOpen(VAULT,'snapshots',true),snapshot=clone(value);
+ try{await new Promise((resolve,reject)=>{const t=db.transaction('snapshots','readwrite'),os=t.objectStore('snapshots'),r=os.get(key);let verified=false;
+ r.onsuccess=()=>{const existing=r.result;if(snapshot?.schema===2&&existing?.schema===2&&((existing.rev||0)>(snapshot.rev||0)||((existing.rev||0)===(snapshot.rev||0)&&JSON.stringify(existing)!==JSON.stringify(snapshot)))){t.abort();return}
+ os.put(snapshot,key);const check=os.get(key);check.onsuccess=()=>{verified=JSON.stringify(check.result)===JSON.stringify(snapshot);if(!verified)t.abort()}};
+ t.oncomplete=()=>verified?resolve():reject(Error('Copia no verificada'));t.onerror=()=>reject(t.error||Error('Error de copia'));t.onabort=()=>reject(t.error||Error('Copia anterior protegida'))})}finally{db.close()}
 }
 function recoveryDownload(name,obj){const u=URL.createObjectURL(new Blob([JSON.stringify(obj,null,2)],{type:'application/json'})),a=document.createElement('a');a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),3000)}
 function recoveryEscape(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}

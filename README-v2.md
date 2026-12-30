@@ -31,3 +31,10 @@ Aplicación PWA local. No hay cuentas ni backend. Los archivos V2 se sirven desd
 - Se conserva una copia local anterior y un archivo IndexedDB independiente (último, anterior, diario y antes de cambios de número de sesiones). Se preservan las fuentes originales al restaurar manualmente. El almacenamiento del navegador puede ser borrado por el usuario o el sistema: exportar copias fuera del navegador sigue siendo necesario.
 - Completar ejercicio y finalizar entrenamiento guardan automáticamente las series rellenadas. Las series vacías no se contabilizan. Los datos incompletos introducidos se conservan.
 - node test-recovery.cjs comprueba recuperación de estados inválidos, copia antigua, copia vacía reciente, colisión entre dos pestañas y finalización sin marcar.
+
+## 2.5 · Protección de datos reforzada
+- Las sesiones y rutinas eliminadas explícitamente conservan sus identificadores como marca de eliminación. Si una copia pierde registros de forma parcial o total sin estas marcas, se bloquea el guardado y se ofrece recuperación. No se resucitan eliminaciones legítimas.
+- Se verifica la lectura posterior de cada escritura principal, de IndexedDB y del respaldo independiente. El estado muestra cuáles están verificados. Si faltan las copias principales, se intenta cargar el último respaldo interno.
+- Al finalizar un entrenamiento se solicita una descarga JSON con **todo el historial**, habilitada por defecto y configurable en Ajustes. Es una copia fuera del almacenamiento web; el navegador puede bloquearla o requerir confirmación, por lo que hay que comprobar Descargas. No se envían datos a ningún servidor.
+- Las futuras versiones esperan sin forzar reinicio mientras la aplicación esté abierta. El botón de instalación exige finalizar la sesión, descargar una copia del estado actual, confirmarla y verificar un respaldo interno. El navegador aún puede activar un worker cuando todas las ventanas están cerradas; por ello la descarga externa sigue siendo esencial.
+- Las pruebas de recuperación incluyen pérdidas parciales, guardados truncados, restauración desde último estado válido, eliminación explícita y contenido de la descarga final.

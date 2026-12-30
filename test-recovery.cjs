@@ -1,13 +1,13 @@
 const vm=require('node:vm'),fs=require('node:fs'),assert=require('node:assert/strict');
 const legacy=JSON.stringify({'2026-12-10|1|1':{kg0:'50',rep0:'12',kg1:'55',rep1:'10',done:true,notes:'Asiento 4'},'2026-12-11|2|0':{kg0:'70',rep0:'10',done:true}});
 function boot(local){
- const elements={},el=id=>elements[id]??={innerHTML:'',textContent:'',hidden:false,addEventListener(){},classList:{add(){},remove(){},toggle(){}},insertAdjacentHTML(){}};
+ let download=null;const elements={},el=id=>elements[id]??={innerHTML:'',textContent:'',hidden:false,addEventListener(){},classList:{add(){},remove(){},toggle(){}},insertAdjacentHTML(){}};
  const storage={get length(){return Object.keys(local).length},key:i=>Object.keys(local)[i],getItem:k=>local[k]??null,setItem:(k,v)=>local[k]=v,removeItem:k=>delete local[k]};
- const context=vm.createContext({console,Intl,Date,JSON,Math,crypto:require('crypto').webcrypto,document:{getElementById:el,querySelectorAll:()=>[],querySelector:()=>null,addEventListener(){},visibilityState:'visible'},window:{addEventListener(){}},navigator:{},localStorage:storage,confirm:()=>true,alert:()=>{},setInterval:()=>1,setTimeout:()=>1,clearTimeout(){}});
+ const context=vm.createContext({console,Intl,Date,JSON,Math,Blob,URL:{createObjectURL:blob=>{download={blob};return 'blob:test'},revokeObjectURL(){}},crypto:require('crypto').webcrypto,document:{createElement:()=>({click(){if(download)download.name=this.download}}),getElementById:el,querySelectorAll:()=>[],querySelector:()=>null,addEventListener(){},visibilityState:'visible'},window:{addEventListener(){}},navigator:{},localStorage:storage,confirm:()=>true,alert:()=>{},setInterval:()=>1,setTimeout:()=>1,clearTimeout(){}});
  const run=s=>vm.runInContext(s,context);for(const f of ['catalog.js','state.js','recovery.js','custom.js','lite.js'])run(fs.readFileSync(f,'utf8'));
  const click=(action,ds={})=>{context.event={target:{closest:()=>({dataset:{action,...ds},disabled:false})}};run('onClick(event)')};
  const input=(key,value,id,index)=>{context.event={target:{dataset:{field:'set',id,index:String(index),key},value}};run('onInput(event)')};
- return {run,click,input,local};
+ return {run,click,input,local,getDownload:()=>download};
 }
 (async()=>{
  const good={poGymLite:legacy,poGymDay:'-1'};let a=boot(good);await new Promise(r=>setImmediate(r));const original=good.gymLiteV2;assert(JSON.parse(original).sessions.length===2);
@@ -15,5 +15,14 @@ function boot(local){
  const empty=JSON.parse(original);empty.sessions=[];empty.active=null;empty.rev+=1;const wiped={gymLiteV2:JSON.stringify(empty),gymLiteLastGood:original};let c=boot(wiped);await new Promise(r=>setImmediate(r));assert(c.run('writeLocked'));assert.equal(JSON.parse(wiped.gymLiteV2).sessions.length,0);assert((await c.run('collectRecovery()')).items.some(x=>x.sessions===2));
  const shared={gymLiteV2:original};const old=boot(shared),newer=boot(shared);await new Promise(r=>setImmediate(r));newer.click('startRoutine',{day:'1'});const newerRaw=shared.gymLiteV2;old.click('startRoutine',{day:'2'});assert.equal(shared.gymLiteV2,newerRaw);assert(old.run('writeLocked'));assert.equal(JSON.parse(shared.gymLiteV2).sessions.length,3);assert.equal(JSON.parse(shared.gymLiteLastGood).sessions.length,2);
  const id='r2-e1';newer.input('kg','20',id,0);newer.input('rep','12',id,0);newer.input('kg','25',id,1);newer.input('rep','10',id,1);newer.click('completeEx',{id});const x=JSON.parse(shared.gymLiteV2).sessions.at(-1).exercises[id].variants['Press inclinado máquina (condicional)'];assert.equal(x.sets.filter(t=>t.done).length,2);assert.equal(x.sets.length,4);assert(x.done);newer.click('finish');assert.equal(JSON.parse(shared.gymLiteV2).sessions.at(-1).status,'finished');
- console.log('PASS invalid snapshot not overwritten; original legacy and last-good recovery; stale tab protection; backup before recovery; two filled series saved without marking.');
+ const external=newer.getDownload();assert(external?.name.includes('entrenamiento'));const externalState=JSON.parse(await external.blob.text()).state;assert.equal(externalState.sessions.length,3);assert.equal(externalState.sessions.at(-1).exercises[id].variants['Press inclinado máquina (condicional)'].sets[1].kg,'25');
+ // Losing only one session must be detected too, not only an empty history.
+ const partial=JSON.parse(original);partial.rev+=1;partial.sessions.pop();const partialStorage={gymLiteV2:JSON.stringify(partial),gymLiteLastGood:original};let p=boot(partialStorage);await new Promise(r=>setImmediate(r));assert(p.run('writeLocked'));assert.equal(partialStorage.gymLiteV2,JSON.stringify(partial));
+ // An explicit session deletion is recorded and never confused with accidental data loss.
+ const deleteStorage={gymLiteV2:original};let d=boot(deleteStorage);await new Promise(r=>setImmediate(r));const removed=JSON.parse(original).sessions[0].id;d.click('deleteSession',{session:removed});assert(JSON.parse(deleteStorage.gymLiteV2).deletedSessions.includes(removed));let after=boot(deleteStorage);await new Promise(r=>setImmediate(r));assert(!after.run('writeLocked'));assert.equal(JSON.parse(deleteStorage.gymLiteV2).sessions.length,1);
+ // With only the independent last-good copy present, boot recovers it without new writes.
+ const fallback={gymLiteLastGood:original};let f=boot(fallback);await new Promise(r=>setImmediate(r));assert.equal(f.run('state.sessions.length'),2);assert.equal(fallback.gymLiteV2,undefined);
+ // Unexpected accidental truncation in memory is rejected before touching storage.
+ const accidental={gymLiteV2:original};let z=boot(accidental);await new Promise(r=>setImmediate(r));z.run('state.sessions.pop();save()');assert(z.run('writeLocked'));assert.equal(accidental.gymLiteV2,original);
+ console.log('PASS partial loss detection, verified external backup content, intentional deletion, fallback recovery and invalid snapshot not overwritten; original legacy and last-good recovery; stale tab protection; backup before recovery; two filled series saved without marking.');
 })().catch(e=>{console.error(e);process.exit(1)});
